@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <script>
+    // Set the theme before CSS loads so the first paint matches the saved choice.
+    try {
+      if (localStorage.getItem("wikipedia-theme") === "dark") {
+        document.documentElement.dataset.theme = "dark";
+      }
+    } catch { /* Storage can be unavailable in private browsing. */ }
+  </script>
+  <title>Wikipedia Analytics</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23131923'/%3E%3Ctext x='2' y='26' fill='white' font-size='29'%3EW%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <script defer src="{{ url_for('static', filename='vendor/chart.umd.js') }}"></script>
+  <script defer src="{{ url_for('static', filename='script.js') }}"></script>
+</head>
+<body>
+  {% macro icon(name) -%}
+    <svg aria-hidden="true" class="icon" viewBox="0 0 24 24"><use href="#i-{{ name }}"></use></svg>
+  {%- endmacro %}
+  <svg xmlns="http://www.w3.org/2000/svg" class="symbols" aria-hidden="true">
+    <symbol id="i-sun"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></symbol>
+    <symbol id="i-moon"><path d="M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z"/></symbol>
+    <symbol id="i-activity"><path d="M2 12h5l3-9 4 18 3-9h5"/></symbol>
+    <symbol id="i-history"><path d="M3 5v5h5M3 10a9 9 0 1 1 2 8M12 7v5l3 2"/></symbol>
+    <symbol id="i-calendar"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18"/></symbol>
+    <symbol id="i-external"><path d="M6 18 18 6M7 6h11v11"/></symbol>
+    <symbol id="i-human"><circle cx="10" cy="8" r="4"/><path d="M3 20v-1a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v1M17 4a4 4 0 0 1 0 8m2 3a5 5 0 0 1 3 5"/></symbol>
+    <symbol id="i-bot"><rect x="4" y="7" width="16" height="13" rx="3"/><path d="M12 7V3H9M1.5 12v3m21-3v3M9 12v2m6-2v2M10 17h4"/></symbol>
+    <symbol id="i-time"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+    <symbol id="i-timer"><circle cx="12" cy="14" r="8"/><path d="M10 2h4m-2 0v4m6 2 2-2m-8 8 2-2m-8 8 3-4"/></symbol>
+    <symbol id="i-play"><path d="M6 4v16l13-8z"/></symbol>
+    <symbol id="i-stop"><rect x="5" y="5" width="14" height="14" rx="2"/></symbol>
+    <symbol id="i-plus"><path d="M5 12h14M12 5v14"/></symbol>
+    <symbol id="i-refresh"><path d="M3 4v6h6M3 10a9 9 0 0 1 16-4m2 14v-6h-6m6 0a9 9 0 0 1-16 4"/></symbol>
+    <symbol id="i-github"><path fill="currentColor" stroke="none" d="M12 1a11 11 0 0 0-3.5 21.44c.55.1.75-.24.75-.53v-2.05c-3.06.66-3.7-1.3-3.7-1.3-.5-1.28-1.22-1.62-1.22-1.62-1-.68.07-.67.07-.67 1.1.08 1.69 1.14 1.69 1.14.98 1.68 2.57 1.19 3.2.91.1-.71.38-1.19.7-1.47-2.45-.28-5.02-1.22-5.02-5.44 0-1.2.43-2.19 1.14-2.96-.12-.28-.5-1.4.1-2.91 0 0 .93-.3 3.03 1.13a10.6 10.6 0 0 1 5.52 0c2.1-1.43 3.03-1.13 3.03-1.13.6 1.51.22 2.63.1 2.91.71.77 1.14 1.76 1.14 2.96 0 4.23-2.58 5.16-5.03 5.43.4.34.75 1.01.75 2.04v3.03c0 .29.2.64.76.53A11 11 0 0 0 12 1Z"/></symbol>
+  </svg>
+  <header>
+    <div class="wrap topbar">
+      <div class="brand"><span aria-hidden="true">W</span>Wikipedia Analytics</div>
+      <div class="status">
+        <i class="dot"></i><span id="status" role="status">Checking Docker</span>
+      </div>
+      <button type="button" id="theme" aria-label="Switch to dark theme">
+        {{ icon('moon') }}{{ icon('sun') }}
+      </button>
+      <a href="https://github.com/Faizankhan113/wikipedia-analysis" target="_blank" rel="noopener noreferrer" aria-label="Open GitHub repository">
+        {{ icon('github') }}<span>GitHub</span>{{ icon('external') }}
+      </a>
+    </div>
+  </header>
+  <main class="wrap">
+    <section class="toolbar" aria-label="Analytics view">
+      <div>
+        <h1>Activity overview</h1>
+        <p id="period" aria-live="polite">Loading Spark output…</p>
+      </div>
+      <div class="tools">
+        <div class="modes" role="group" aria-label="Activity period">
+          <button id="live" aria-pressed="false">{{ icon('activity') }} Live</button>
+          <button id="history" aria-pressed="false">{{ icon('history') }} History</button>
+        </div>
+        <button id="range" aria-expanded="false" aria-controls="filters">{{ icon('calendar') }} Date range</button>
+        <form id="filters" class="panel" hidden>
+          <h2>Historical activity</h2>
+          <label>From (IST)<input type="datetime-local" step="1" id="from"></label>
+          <label>Until (IST, exclusive)<input type="datetime-local" step="1" id="until"></label>
+          <p id="validation" role="alert"></p>
+          <div class="actions">
+            <button type="button" id="reset">All history</button>
+            <button type="submit" class="primary">Apply</button>
+          </div>
+        </form>
+      </div>
+    </section>
+    <p id="error" role="alert" hidden></p>
+    <section class="metrics" aria-label="Event statistics">
+      {% for key, label in [('activity', 'Total events'), ('human', 'Human activity'), ('bot', 'Bot activity')] %}
+      <article class="panel metric {{ key }}">
+        <h2><span class="tile">{{ icon(key) }}</span>{{ label }}</h2>
+        <strong id="{{ key }}">—</strong>
+        <div class="spark"><canvas id="{{ key }}-trend" aria-hidden="true"></canvas></div>
+      </article>
+      {% endfor %}
+    </section>
+    <section class="charts" aria-label="Event charts">
+      <article class="panel chart">
+        <div class="chart-head"><h2>Event volume</h2><span>{{ icon('time') }} 10s windows</span></div>
+        <div class="plot">
+          <canvas id="line" role="img" aria-label="Events per 10-second window, IST"></canvas>
+          <p class="empty" id="line-empty">Loading activity…</p>
+        </div>
+      </article>
+      <article class="panel chart distribution">
+        <h2>Event distribution</h2>
+        <div class="ring">
+          <canvas id="donut" role="img" aria-label="Human and bot shares of all events"></canvas>
+          <div class="center"><strong id="ring-total">—</strong><span>Total events</span></div>
+          <p class="empty" id="ring-empty">Loading…</p>
+        </div>
+        <div class="legend human"><i class="dot"></i>Human<span id="human-share">—</span></div>
+        <div class="legend bot"><i class="dot"></i>Bot<span id="bot-share">—</span></div>
+      </article>
+    </section>
+    <section class="panel session" aria-label="Pipeline session">
+      <span class="tile">{{ icon('timer') }}</span>
+      <div class="description">
+        <h2>Session controls</h2>
+        <p id="session-message" role="status">Checking local containers…</p>
+      </div>
+      <div class="session-timer">
+        <span id="pipeline-loading" role="status" hidden>
+          <span class="loading-spinner" aria-hidden="true"></span>
+          Spark and Kafka are loading...
+        </span>
+
+        <time id="countdown" datetime="PT60S" role="timer" aria-label="Session countdown">01:00</time>
+      </div>
+      <div class="actions">
+        <button id="start" class="primary" disabled>{{ icon('play') }} Start</button>
+        <button id="stop" disabled>{{ icon('stop') }} Stop</button>
+        <button id="extend" disabled>{{ icon('plus') }} Extend <span>60s</span></button>
+      </div>
+    </section>
+    <footer>
+      <span>{{ icon('refresh') }} Last updated <time id="updated">—</time></span>
+      <span>Auto-refresh every 5s</span>
+    </footer>
+  </main>
+</body>
+</html>

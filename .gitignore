@@ -1,2 +1,25 @@
+# Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Kafka runtime
 runtime/kafka_data/
 runtime/logs/
+
+# Spark generated output
+jobs/output_csv/*
+!jobs/output_csv/.gitkeep
+
+# Spark checkpoints
+jobs/checkpoint_csv/*
+!jobs/checkpoint_csv/.gitkeep
+
+# Environment variables
+.env
+.env.*
+
+# Logs
+*.log
